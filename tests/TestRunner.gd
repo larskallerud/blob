@@ -455,6 +455,63 @@ func _ready() -> void:
 	var shop2 := main.get_node("OverlayLayer").get_child(0) as OverlayScreen
 	var vp := shop2.get_viewport_rect().size
 	check(shop2.panel.get_global_rect().size.x <= vp.x and shop2.panel.get_global_rect().size.y <= vp.y, "shop fits the screen (%s in %s)" % [shop2.panel.get_global_rect().size, vp])
+	print("[iPhone Safari touch]")
+	# Safari gives every touch event a new, huge index (godot#95941)
+	TouchInput.active = true
+	var idx := [1738566069]
+	var touch := func(pressed: bool, pos: Vector2) -> void:
+		var e := InputEventScreenTouch.new()
+		idx[0] += 1
+		e.index = idx[0]
+		e.pressed = pressed
+		e.position = get_tree().root.get_final_transform() * pos
+		Input.parse_input_event(e)
+	var drag := func(pos: Vector2, rel: Vector2) -> void:
+		var e := InputEventScreenDrag.new()
+		idx[0] += 1
+		e.index = idx[0]
+		e.position = get_tree().root.get_final_transform() * pos
+		e.relative = rel
+		Input.parse_input_event(e)
+	GameManager.goto_menu()
+	await wait(0.8)
+	var play_btn := game().find_child("Play", true, false) as Control
+	var pc := play_btn.get_global_rect().get_center()
+	touch.call(true, pc)
+	await wait(0.1)
+	touch.call(false, pc)
+	await wait(1.2)
+	check(game().name == "Game" and not GameManager.is_daily, "tapping Play works with Safari's touch numbers")
+	var tg := game()
+	var vs := get_viewport().get_visible_rect().size
+	var p0 := vs * 0.5
+	touch.call(true, p0)
+	for k in 6:
+		await wait(0.03)
+		drag.call(p0 + Vector2(-40, -20) * (k + 1), Vector2(-40, -20))
+	await wait(0.05)
+	touch.call(false, p0 + Vector2(-240, -120))
+	await wait(0.4)
+	check(tg.player.linear_velocity.length() > 100.0 or tg.timer.elapsed > 0.0, "swiping works with Safari's touch numbers")
+	# a second finger cancels a swipe instead of launching
+	await wait(1.5)
+	tg.player.respawn_at(tg.player.global_position)
+	await wait(1.0)
+	var cancelled := [false]
+	tg.input_controller.swipe_cancelled.connect(func() -> void: cancelled[0] = true, CONNECT_ONE_SHOT)
+	touch.call(true, p0)
+	await wait(0.03)
+	drag.call(p0 + Vector2(-80, -40), Vector2(-80, -40))
+	await wait(0.03)
+	touch.call(true, p0 + Vector2(100, 0))
+	await wait(0.05)
+	touch.call(false, p0)
+	touch.call(false, p0 + Vector2(100, 0))
+	await wait(0.1)
+	check(cancelled[0] and TouchInput.fingers == 0, "a second finger cancels the swipe")
+	TouchInput.active = false
+	check(Input.emulate_mouse_from_touch, "normal touch emulation is back outside the web")
+
 	print("[drag to scroll]")
 	var coins_before_drag := SaveManager.get_coins()
 	var sc: ScrollContainer = shop2._scroll

@@ -29,6 +29,7 @@ var enabled: bool = true:
 var _active := false
 var _start := Vector2.ZERO
 var _current := Vector2.ZERO
+var _fingers := 0
 
 
 func is_swiping() -> bool:
@@ -81,9 +82,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end(mm.position)
 	elif event is InputEventScreenTouch:
 		# A second finger cancels the current swipe (prevents accidental pinches).
+		# Count fingers instead of trusting `index` (broken in iPhone Safari,
+		# where the web version uses TouchInput and a right click instead).
 		var st := event as InputEventScreenTouch
-		if st.index > 0 and st.pressed and _active:
-			_cancel()
+		if st.pressed:
+			_fingers += 1
+			if _fingers >= 2 and _active:
+				_cancel()
+		else:
+			_fingers = maxi(0, _fingers - 1)
 
 
 func _notification(what: int) -> void:

@@ -20,6 +20,7 @@ Localization="*res://scripts/Localization.gd"
 AudioManager="*res://scripts/AudioManager.gd"
 GameManager="*res://scripts/GameManager.gd"
 Online="*res://scripts/Online.gd"
+TouchInput="*res://scripts/TouchInput.gd"
 
 [display]
 
