@@ -173,6 +173,9 @@ Every sound is played with a **random pitch**, so repeated sounds never sound id
 The `.ogg` sounds are the project owner's own recordings (silence trimmed from start and end);
 the `.wav` sounds are synthesised by `tools/gen_audio.py`.
 
+The SFX and Ambience buses are defined in `default_bus_layout.tres`. Don't add buses from code:
+in Godot 4.3 that cuts the Master bus off from the speakers in the web version (silent game).
+
 ## Languages
 
 Norwegian (the source text), English, Danish, Swedish, German, Spanish, French, Portuguese

@@ -51,6 +51,10 @@ func _ready() -> void:
 	b.free()
 	c.free()
 
+	print("[sound]")
+	var layout := load("res://default_bus_layout.tres") as AudioBusLayout
+	check(layout != null and AudioServer.get_bus_name(1) == "SFX" and AudioServer.get_bus_name(2) == "Ambience", "sound buses come from the bus layout (adding buses at runtime silences the web version)")
+
 	print("[fall-guys obstacles]")
 	var wanted := {"conveyor": "Conveyor", "crumble": "CrumbleTile", "pistons": "Piston", "seesaw": "Seesaw", "boulders": "BoulderDropper"}
 	var seen := {}
