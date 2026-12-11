@@ -112,7 +112,6 @@ func _ui_shots(args: PackedStringArray) -> void:
 	SaveManager.add_coins(-SaveManager.get_coins() + 1234)
 	if args.size() > 2:
 		Online.configure("http://127.0.0.1:%s" % args[2], "test-key")
-		SaveManager.set_player_name("Deg")
 		Online.submit_daily(GameManager.daily_key(), 27.384)
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)

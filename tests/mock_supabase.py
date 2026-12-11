@@ -12,10 +12,10 @@ from urllib.parse import urlparse, parse_qsl
 
 DAY = time.strftime("%Y-%m-%d", time.gmtime())
 ROWS = [
-    {"day": DAY, "player_id": "a" * 32, "name": "Rask", "time_ms": 21500, "created_at": 1},
-    {"day": DAY, "player_id": "b" * 32, "name": "Treig", "time_ms": 58900, "created_at": 2},
-    {"day": DAY, "player_id": "c" * 32, "name": "Midt", "time_ms": 33000, "created_at": 3},
-    {"day": "2000-01-01", "player_id": "d" * 32, "name": "Gammel", "time_ms": 4000, "created_at": 4},
+    {"day": DAY, "player_id": "a" * 32, "time_ms": 21500, "created_at": 1},
+    {"day": DAY, "player_id": "b" * 32, "time_ms": 58900, "created_at": 2},
+    {"day": DAY, "player_id": "c" * 32, "time_ms": 33000, "created_at": 3},
+    {"day": "2000-01-01", "player_id": "d" * 32, "time_ms": 4000, "created_at": 4},
 ]
 
 
@@ -78,7 +78,6 @@ class H(BaseHTTPRequestHandler):
                 data["created_at"] = time.time()
                 ROWS.append(data)
             else:  # the trigger in supabase_setup.sql keeps the best time
-                old["name"] = data["name"]
                 old["time_ms"] = min(old["time_ms"], data["time_ms"])
         self.send_response(201 if ok else 400)
         self.send_header("Content-Length", "0")

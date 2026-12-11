@@ -232,15 +232,6 @@ func get_player_id() -> String:
 	return id
 
 
-func get_player_name() -> String:
-	return str(_cfg.get_value("profile", "name", ""))
-
-
-func set_player_name(n: String) -> void:
-	_cfg.set_value("profile", "name", n.strip_edges().left(16))
-	save_data()
-
-
 ## Best time on a day's course ("YYYY-MM-DD"), or -1.
 func get_daily_best(day: String) -> float:
 	return float(_cfg.get_value("daily", day, -1.0))

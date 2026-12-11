@@ -1,10 +1,10 @@
 -- HINDERBLOB daily leaderboard. Run this once in Supabase: SQL Editor -> New query -> Run.
 -- Each player has one row per day; the server always keeps their best (lowest) time.
+-- There are no usernames: a player is just an anonymous random id made by the game.
 
 create table if not exists public.daily_runs (
   day        date        not null,
   player_id  text        not null check (char_length(player_id) between 8 and 64),
-  name       text        not null check (char_length(name) between 1 and 16),
   time_ms    integer     not null check (time_ms between 3000 and 60000),  -- over 1 minute = out
   created_at timestamptz not null default now(),
   primary key (day, player_id)
@@ -37,3 +37,6 @@ create policy "improve own" on public.daily_runs for update
   using (day between current_date - 1 and current_date + 1)
   with check (day between current_date - 1 and current_date + 1);
 grant select, insert, update on public.daily_runs to anon;
+
+-- Older versions stored a name; remove it.
+alter table public.daily_runs drop column if exists name;

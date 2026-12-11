@@ -6,7 +6,6 @@ extends OverlayScreen
 var _board: VBoxContainer
 var _status: Label
 var _countdown: Label
-var _name_edit: LineEdit
 
 
 func _ready() -> void:
@@ -38,16 +37,6 @@ func _ready() -> void:
 		Online.fetch_daily_then(day, _on_data)
 	else:
 		_show_offline()
-
-	add_section("Ditt navn")
-	_name_edit = LineEdit.new()
-	_name_edit.name = "NameEdit"
-	_name_edit.max_length = 16
-	_name_edit.placeholder_text = "Blob%s" % SaveManager.get_player_id().left(4).to_upper()
-	_name_edit.text = SaveManager.get_player_name()
-	_name_edit.custom_minimum_size = Vector2(0, 52)
-	_name_edit.text_changed.connect(func(t: String) -> void: SaveManager.set_player_name(t))
-	content.add_child(_name_edit)
 
 	var play := UITheme.make_green_button("Spill", 220)
 	play.name = "Play"
@@ -94,7 +83,7 @@ func _set_value(row: String, text: String) -> void:
 func _who(e: Dictionary) -> String:
 	if e.is_empty():
 		return "–"
-	return "%s  %s" % [e["name"], SaveManager.format_time(e["time"])]
+	return SaveManager.format_time(e["time"])
 
 
 func _info_row(name: String, value: String, color: Color, id: String) -> void:

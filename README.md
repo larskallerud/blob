@@ -111,8 +111,9 @@ There are no checkpoints: if you fall, you start over.
 * The orange **Dagens bane** button at the top of the menu opens today's course; the green
   **Spill** under it is the normal game with a new random course every time.
 * The daily screen shows three things: the **fastest** time, the **slowest** time (always under
-  one minute) and the **map id** (the same for everyone today). You can set the name shown next
-  to your time.
+  one minute) and the **map id** (the same for everyone today). There are no usernames: you just
+  play, and the game sends your time with an anonymous random id. The server keeps only your
+  best time of the day, so a better run replaces your old time and a worse one changes nothing.
 * **One-minute limit:** on the daily course, if the clock passes 1:00 you are **out** (the clock
   turns orange at 45 s and red at 55 s). Other courses have no limit.
 

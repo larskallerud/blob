@@ -40,13 +40,13 @@ func is_enabled() -> bool:
 
 ## The day's leaderboard: the fastest and the slowest time (both under one
 ## minute, slower runs are out and never sent).
-## {ok, record: {name, time, me}, slowest: {name, time, me}} – empty dicts if nobody has finished.
+## {ok, record: {time, me}, slowest: {time, me}} – empty dicts if nobody has finished.
 func fetch_daily(day: String) -> Dictionary:
 	if not is_enabled():
 		return {"ok": false, "error": "offline"}
 	while _submits > 0:
 		await submits_done  # so a time that was just sent shows up
-	var base := "/rest/v1/daily_runs?select=name,time_ms,player_id&day=eq.%s&limit=1" % day
+	var base := "/rest/v1/daily_runs?select=time_ms,player_id&day=eq.%s&limit=1" % day
 	var fast: Dictionary = await _request(HTTPClient.METHOD_GET, base + "&order=time_ms.asc,created_at.asc")
 	if not fast["ok"]:
 		return fast
@@ -60,7 +60,7 @@ func _entry(rows: Variant) -> Dictionary:
 	if not rows is Array or (rows as Array).is_empty():
 		return {}
 	var r: Dictionary = rows[0]
-	return {"name": str(r.get("name", "?")), "time": float(r.get("time_ms", 0)) / 1000.0,
+	return {"time": float(r.get("time_ms", 0)) / 1000.0,
 		"me": str(r.get("player_id", "")) == SaveManager.get_player_id()}
 
 
@@ -68,10 +68,8 @@ func _entry(rows: Variant) -> Dictionary:
 func submit_daily(day: String, time: float) -> bool:
 	if not is_enabled():
 		return false
-	var name := SaveManager.get_player_name()
-	if name == "":
-		name = "Blob%s" % SaveManager.get_player_id().left(4).to_upper()
-	var body := JSON.stringify({"day": day, "player_id": SaveManager.get_player_id(), "name": name,
+	# no names: just an anonymous id, so the server can keep each player's best time
+	var body := JSON.stringify({"day": day, "player_id": SaveManager.get_player_id(),
 		"time_ms": int(round(time * 1000.0))})
 	_submits += 1
 	var res: Dictionary = await _request(HTTPClient.METHOD_POST, "/rest/v1/daily_runs?on_conflict=day,player_id",

@@ -146,7 +146,7 @@ func _on_daily_data(data: Dictionary) -> void:
 		var e: Dictionary = data.get(pair[1], {})
 		if e.is_empty():
 			continue
-		var l := UITheme.make_label("%s: %s  %s" % [tr(pair[0]), e["name"], SaveManager.format_time(e["time"])], 18, pair[2], 700)
+		var l := UITheme.make_label("%s: %s" % [tr(pair[0]), SaveManager.format_time(e["time"])], 18, pair[2], 700)
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		_online_box.add_child(l)
 

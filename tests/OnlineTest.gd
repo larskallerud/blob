@@ -31,19 +31,18 @@ func _ready() -> void:
 
 	var d: Dictionary = await Online.fetch_daily(day)
 	check(d["ok"], "fetch works")
-	check(d["record"]["name"] == "Rask" and is_equal_approx(d["record"]["time"], 21.5), "fastest is Rask 21.5 s")
-	check(d["slowest"]["name"] == "Treig" and is_equal_approx(d["slowest"]["time"], 58.9), "slowest is Treig 58.9 s")
+	check(is_equal_approx(d["record"]["time"], 21.5), "fastest is 21.5 s")
+	check(is_equal_approx(d["slowest"]["time"], 58.9), "slowest is 58.9 s")
 	var empty: Dictionary = await Online.fetch_daily("1999-01-01")
 	check(empty["ok"] and empty["record"].is_empty() and empty["slowest"].is_empty(), "a day without times gives empty values")
 
-	SaveManager.set_player_name("Tester")
 	Online.submit_daily(day, 59.5)  # not awaited: fetch must wait for it
 	d = await Online.fetch_daily(day)
-	check(d["slowest"]["name"] == "Tester" and d["slowest"]["me"], "a new slowest time shows up right away")
+	check(d["slowest"]["me"], "a new slowest time shows up right away")
 	check(await Online.submit_daily(day, 12.0), "faster time accepted")
 	d = await Online.fetch_daily(day)
-	check(d["record"]["name"] == "Tester" and is_equal_approx(d["record"]["time"], 12.0) and d["record"]["me"], "faster time is the new fastest")
-	check(d["slowest"]["name"] == "Treig", "the server keeps only your best time")
+	check(is_equal_approx(d["record"]["time"], 12.0) and d["record"]["me"], "faster time is the new fastest")
+	check(is_equal_approx(d["slowest"]["time"], 58.9) and not d["slowest"]["me"], "the server keeps only your best time")
 	check(not await Online.submit_daily(day, 61.0), "over one minute is refused (out)")
 
 	var done := [false]
