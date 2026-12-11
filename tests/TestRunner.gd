@@ -455,6 +455,28 @@ func _ready() -> void:
 	var shop2 := main.get_node("OverlayLayer").get_child(0) as OverlayScreen
 	var vp := shop2.get_viewport_rect().size
 	check(shop2.panel.get_global_rect().size.x <= vp.x and shop2.panel.get_global_rect().size.y <= vp.y, "shop fits the screen (%s in %s)" % [shop2.panel.get_global_rect().size, vp])
+	print("[drag to scroll]")
+	var coins_before_drag := SaveManager.get_coins()
+	var sc: ScrollContainer = shop2._scroll
+	# events are sent in window pixels; the UI is scaled to the window
+	var to_win := get_tree().root.get_final_transform()
+	var top_y := sc.get_global_rect().position.y + 60.0
+	var x := sc.get_global_rect().get_center().x
+	_mouse(MOUSE_BUTTON_LEFT, true, to_win * Vector2(x, top_y + 200.0))
+	for k in 8:
+		_motion(to_win * Vector2(x, top_y + 200.0 - k * 25.0))
+		await get_tree().process_frame
+	_mouse(MOUSE_BUTTON_LEFT, false, to_win * Vector2(x, top_y + 25.0))
+	await wait(0.1)
+	var after_drag := sc.scroll_vertical
+	check(after_drag > 100, "dragging the list scrolls it (%d px)" % after_drag)
+	await wait(0.4)
+	check(sc.scroll_vertical >= after_drag, "the list glides on after letting go")
+	check(SaveManager.get_coins() == coins_before_drag and shop2.is_inside_tree(), "a drag that starts on a button does not press it")
+	var bar_w := sc.get_v_scroll_bar().get_combined_minimum_size().x
+	check(bar_w >= 20.0, "scroll bar is wide enough for a finger (%d px)" % bar_w)
+	shop2.close()
+	await wait(0.4)
 	print("[iPhone Safari touch]")
 	# Safari gives every touch event a new, huge index (godot#95941)
 	TouchInput.active = true
@@ -512,27 +534,6 @@ func _ready() -> void:
 	TouchInput.active = false
 	check(Input.emulate_mouse_from_touch, "normal touch emulation is back outside the web")
 
-	print("[drag to scroll]")
-	var coins_before_drag := SaveManager.get_coins()
-	var sc: ScrollContainer = shop2._scroll
-	# events are sent in window pixels; the UI is scaled to the window
-	var to_win := get_tree().root.get_final_transform()
-	var top_y := sc.get_global_rect().position.y + 60.0
-	var x := sc.get_global_rect().get_center().x
-	_mouse(MOUSE_BUTTON_LEFT, true, to_win * Vector2(x, top_y + 200.0))
-	for k in 8:
-		_motion(to_win * Vector2(x, top_y + 200.0 - k * 25.0))
-		await get_tree().process_frame
-	_mouse(MOUSE_BUTTON_LEFT, false, to_win * Vector2(x, top_y + 25.0))
-	await wait(0.1)
-	var after_drag := sc.scroll_vertical
-	check(after_drag > 100, "dragging the list scrolls it (%d px)" % after_drag)
-	await wait(0.4)
-	check(sc.scroll_vertical >= after_drag, "the list glides on after letting go")
-	check(SaveManager.get_coins() == coins_before_drag and shop2.is_inside_tree(), "a drag that starts on a button does not press it")
-	var bar_w := sc.get_v_scroll_bar().get_combined_minimum_size().x
-	check(bar_w >= 20.0, "scroll bar is wide enough for a finger (%d px)" % bar_w)
-	shop2.close()
 	await wait(0.3)
 
 	print("")
