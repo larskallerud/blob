@@ -14,7 +14,7 @@ const NUDGES := [999.0, 0.0, -45.0]
 ## Strategies that clear most sections; tried first so the bot stays quick.
 const FIRST := [[-20.0, 1.0, 0.25, 0.0], [-20.0, 0.8, 0.25, 0.0], [-20.0, 0.8, 0.7, 0.0], [0.0, 0.55, 0.25, 999.0], [-20.0, 1.0, 0.25, -45.0]]
 const WINS_NEEDED := 2
-const TIME_LIMIT := {"split": 10.0, "valley": 10.0, "ice_pit": 9.0}
+const TIME_LIMIT := {"split": 10.0, "valley": 10.0, "ice_pit": 9.0, "boulders": 10.0, "conveyor": 9.0}
 
 var game: Node
 var player: Player

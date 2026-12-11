@@ -16,8 +16,8 @@ extends RefCounted
 ## Coordinates: x to the right, y DOWN (Godot). The start plateau is at y = 0.
 
 const STEP := 22.0              # sampling distance for curves
-const TARGET_LENGTH := 7600.0   # sections are added until the course is this long
-const MAX_SECTIONS := 8
+const TARGET_LENGTH := 8600.0   # sections are added until the course is this long
+const MAX_SECTIONS := 9
 const KILL_DEPTH := 450.0       # kill zone this far below the lowest ground of a section
 const BOTTOM_DEPTH := 800.0     # ground polygons reach this far below the lowest ground
 
@@ -37,6 +37,11 @@ const SECTIONS := {
 	"double_gap": {"weight": 2.0, "dy": 40, "max": 1},
 	"drop": {"weight": 1.5, "dy": 150, "max": 1},
 	"dip": {"weight": 1.5, "dy": 0, "max": 1},
+	"conveyor": {"weight": 2.0, "dy": 0, "max": 1},
+	"crumble": {"weight": 2.0, "dy": 0, "max": 1},
+	"pistons": {"weight": 2.0, "dy": 0, "max": 1},
+	"boulders": {"weight": 2.0, "dy": -180, "max": 1},
+	"seesaw": {"weight": 2.0, "dy": 0, "max": 1},
 }
 
 var rng := RandomNumberGenerator.new()
@@ -143,7 +148,8 @@ func _pick_sections() -> Array:
 	var est_y := 0.0
 	var lengths := {"gap": 1100, "crate": 1100, "kicker": 1600, "ice_pit": 1900, "split": 2600,
 		"steps": 700, "ice_slide": 1000, "spinner": 750, "pendulum": 750,
-		"hills": 1300, "double_gap": 1000, "drop": 700, "dip": 1200}
+		"hills": 1300, "double_gap": 1000, "drop": 700, "dip": 1200,
+		"conveyor": 1300, "crumble": 1300, "pistons": 1100, "boulders": 1700, "seesaw": 1100}
 	while est_x < TARGET_LENGTH and order.size() < MAX_SECTIONS:
 		var options: Array = []
 		var weights: Array = []
@@ -384,6 +390,103 @@ func _section_pendulum() -> void:
 	_reserve(_x - 60, _x + 180)
 	_flat(rng.randf_range(400, 480))
 	_add_test("pendulum")
+
+
+## A conveyor belt bridge over a pit that carries you backwards.
+func _section_conveyor() -> void:
+	_flat(rng.randf_range(200, 260))
+	var x0 := _x
+	var length := rng.randf_range(620, 820)
+	_reserve(x0 - 40, x0 + length + 40)
+	_gap(length, 0)
+	var belt := Conveyor.new()
+	belt.name = "Conveyor"
+	belt.position = Vector2(x0, _y)
+	belt.size = Vector2(length, 34)
+	belt.speed = -rng.randf_range(170, 240)
+	_obstacles.add_child(belt)
+	_flat(rng.randf_range(320, 400))
+	_add_test("conveyor")
+
+
+## A bridge of tiles that shake and fall shortly after you land on them.
+func _section_crumble() -> void:
+	_flat(rng.randf_range(200, 260))
+	var x0 := _x
+	var n := rng.randi_range(5, 7)
+	var tw := 120.0
+	_reserve(x0 - 40, x0 + n * tw + 40)
+	_gap(n * tw, 0)
+	for i in n:
+		var t := CrumbleTile.new()
+		t.name = "CrumbleTile%d" % i
+		t.position = Vector2(x0 + i * tw + 2.0, _y)
+		t.size = Vector2(tw - 4.0, 30)
+		_obstacles.add_child(t)
+	_flat(rng.randf_range(320, 400))
+	_add_test("crumble")
+
+
+## A row of floor blocks that shoot up one after another.
+func _section_pistons() -> void:
+	_flat(rng.randf_range(200, 260))
+	var x0 := _x
+	var n := rng.randi_range(4, 6)
+	var pw := 100.0
+	var period := rng.randf_range(2.4, 3.0)
+	var rise := rng.randf_range(100, 140)
+	var wave := rng.randf_range(0.12, 0.2) * (1.0 if rng.randf() < 0.5 else -1.0)
+	var phase0 := rng.randf()
+	_reserve(x0 - 40, x0 + n * pw + 40)
+	_gap(n * pw, 0)
+	for i in n:
+		var p := Piston.new()
+		p.name = "Piston%d" % i
+		p.position = Vector2(x0 + i * pw + pw * 0.5, _y)
+		p.width = pw - 3.0
+		p.rise = rise
+		p.period = period
+		p.phase = fposmod(phase0 + i * wave, 1.0)
+		_obstacles.add_child(p)
+	_flat(rng.randf_range(320, 400))
+	_add_test("pistons")
+
+
+## Up a long slope while big balls come rolling down at you.
+func _section_boulders() -> void:
+	var x_start := _x
+	_flat(rng.randf_range(200, 260))
+	var climb := rng.randf_range(150, 210)
+	_smooth(rng.randf_range(800, 950), -climb)
+	_flat(rng.randf_range(380, 440))
+	var dropper := BoulderDropper.new()
+	dropper.name = "BoulderDropper"
+	dropper.position = Vector2(_x - 60, _y)
+	dropper.interval = rng.randf_range(2.2, 2.8)
+	dropper.radius = rng.randf_range(36, 44)
+	dropper.phase = rng.randf()
+	dropper.despawn_x = x_start - 200.0
+	_obstacles.add_child(dropper)
+	_reserve(_x - 160, _x + 60)
+	_flat(rng.randf_range(260, 320))
+	_add_test("boulders")
+
+
+## A plank over a pit that tips under your weight.
+func _section_seesaw() -> void:
+	_flat(rng.randf_range(200, 260))
+	var x0 := _x
+	var w := rng.randf_range(440, 520)
+	_reserve(x0 - 40, x0 + w + 40)
+	_gap(w, 0)
+	var saw := Seesaw.new()
+	saw.name = "Seesaw"
+	saw.position = Vector2(x0 + w * 0.5, _y)
+	saw.length = w - 24.0
+	saw.max_angle_deg = rng.randf_range(14, 20)
+	_obstacles.add_child(saw)
+	_flat(rng.randf_range(320, 400))
+	_add_test("seesaw")
 
 
 ## Final kicker over a last chasm and the finish straight. Returns the finish line position.

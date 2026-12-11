@@ -17,6 +17,14 @@ The first time you open the project, Godot imports the sounds and the font (take
 The project uses the **Compatibility** renderer, so it runs on almost all phones and in the browser.
 The screen can be rotated; the UI switches between landscape and portrait automatically.
 
+### Web version
+The web build is at <https://larskallerud.github.io/hinderblob/>. Export with the **Web**
+preset (single-threaded, so it runs on GitHub Pages and iPhone Safari) and copy
+`build/web/*` plus `tools/web/index.service.worker.js` into `hinderblob/` in the Pages repo.
+That service worker only removes the old offline cache from earlier versions. Two web fixes are
+built in: `TouchInput` (autoload) works around Safari's ever-growing touch indexes, and the
+Web preset's head script unlocks sound on the first tap.
+
 ## How to play
 
 | | PC | Mobile |
@@ -47,7 +55,7 @@ seed, shown as "Bane 48213"). The same code always gives the same course.
 * **Spill igjen**, **R** and **↻** replay the course you are on.
 * In **Rekorder** every recent run has a **Spill** button to play that map again.
 
-A course is a start plateau, 5–8 random sections and a final jump to the finish (about 20–60 s).
+A course is a start plateau, 5–9 random sections and a final jump to the finish (about 20–60 s).
 The sections are:
 
 | Section | What it is |
@@ -65,6 +73,14 @@ The sections are:
 | ice_slide | a smooth slide (ice in the Christmas world) |
 | spinner | a rotating bar |
 | pendulum | a swinging pendulum |
+| conveyor | a conveyor-belt bridge over a pit that pushes you backwards |
+| crumble | a bridge of pink tiles that shake and fall when you land on them (they come back) |
+| pistons | blocks that shoot up out of a pit, hold and sink again |
+| boulders | a climb with big balls rolling down towards you |
+| seesaw | a plank over a pit that tips towards the side you're on |
+
+The last five are inspired by party-game obstacle courses (conveyors, falling tiles,
+punching floors, rolling boulders, tipping platforms).
 
 Order, lengths, slopes, gap widths, obstacle speeds/timing and decorations are random within
 ranges the CourseBot has checked are beatable. The generator keeps the course from drifting too

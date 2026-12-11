@@ -51,6 +51,36 @@ func _ready() -> void:
 	b.free()
 	c.free()
 
+	print("[fall-guys obstacles]")
+	var wanted := {"conveyor": "Conveyor", "crumble": "CrumbleTile", "pistons": "Piston", "seesaw": "Seesaw", "boulders": "BoulderDropper"}
+	var seen := {}
+	var parts_ok := true
+	for i in 80:
+		var lv := LevelGenerator.generate(60000 + i * 131)
+		for sec in wanted:
+			if lv.section_order.has(sec):
+				seen[sec] = true
+				if lv.find_children("*", wanted[sec], true, false).is_empty():
+					parts_ok = false
+		lv.free()
+	check(seen.size() == wanted.size(), "all new obstacles show up in random courses (%s)" % ", ".join(seen.keys()))
+	check(parts_ok, "each new section really holds its obstacle")
+	check(is_equal_approx(Piston.height_at(0.0), 0.0) and Piston.height_at(0.3) > 0.99 and Piston.height_at(0.9) < 0.01, "pistons rise, hold and sink back")
+	var tile := CrumbleTile.new()
+	add_child(tile)
+	tile.state = CrumbleTile.State.SHAKING
+	tile._timer = tile.shake_time
+	await wait(tile.shake_time + 0.2)
+	check(tile.state == CrumbleTile.State.FALLEN, "a crumbling tile falls after shaking")
+	tile.return_time = 0.3
+	tile._timer = 0.3
+	await wait(0.5)
+	check(tile.state == CrumbleTile.State.IDLE, "a fallen tile comes back")
+	tile.queue_free()
+	var belt := Conveyor.new()
+	check(belt.speed < 0.0, "conveyor belts push the blob backwards")
+	belt.free()
+
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await wait(0.6)
