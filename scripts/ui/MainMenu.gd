@@ -97,6 +97,19 @@ func _ready() -> void:
 	coins.offset_top = 20
 	add_child(coins)
 
+	# small build tag in the corner, so testers can tell which version they have
+	var ver := Label.new()
+	ver.name = "Version"
+	ver.text = "v%s" % ProjectSettings.get_setting("application/config/version", "")
+	ver.add_theme_font_size_override("font_size", 14)
+	ver.modulate = Color(1, 1, 1, 0.55)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ver.offset_left = 12
+	ver.offset_bottom = -8
+	ver.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ver)
+
 	for i in box.get_child_count():
 		UITheme.animate_in(box.get_child(i), 0.08 * i)
 	daily.grab_focus.call_deferred()
