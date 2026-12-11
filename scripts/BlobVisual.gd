@@ -46,12 +46,17 @@ func set_skin(id: String) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	# damped spring back to round
+	# damped spring back to round, in small steps so it stays stable even when
+	# frames are slow (e.g. a busy phone browser)
 	var k := 260.0
 	var c := 13.0
-	_amount_vel += (-k * _amount - c * _amount_vel) * delta
-	_amount += _amount_vel * delta
-	_amount = clampf(_amount, -0.45, 0.45)
+	var left := minf(delta, 0.25)
+	while left > 0.0:
+		var h := minf(left, 1.0 / 120.0)
+		_amount_vel += (-k * _amount - c * _amount_vel) * h
+		_amount += _amount_vel * h
+		_amount = clampf(_amount, -0.45, 0.45)
+		left -= h
 
 	_blink_timer -= delta
 	if _blink_timer <= 0.0:
