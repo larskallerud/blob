@@ -40,7 +40,6 @@ const SECTIONS := {
 	"conveyor": {"weight": 2.0, "dy": 0, "max": 1},
 	"crumble": {"weight": 2.0, "dy": 0, "max": 1},
 	"pistons": {"weight": 2.0, "dy": 0, "max": 1},
-	"boulders": {"weight": 2.0, "dy": -180, "max": 1},
 	"seesaw": {"weight": 2.0, "dy": 0, "max": 1},
 }
 
@@ -149,7 +148,7 @@ func _pick_sections() -> Array:
 	var lengths := {"gap": 1100, "crate": 1100, "kicker": 1600, "ice_pit": 1900, "split": 2600,
 		"steps": 700, "ice_slide": 1000, "spinner": 750, "pendulum": 750,
 		"hills": 1300, "double_gap": 1000, "drop": 700, "dip": 1200,
-		"conveyor": 1300, "crumble": 1300, "pistons": 1100, "boulders": 1700, "seesaw": 1100}
+		"conveyor": 1300, "crumble": 1300, "pistons": 1100, "seesaw": 1100}
 	while est_x < TARGET_LENGTH and order.size() < MAX_SECTIONS:
 		var options: Array = []
 		var weights: Array = []
@@ -452,27 +451,8 @@ func _section_pistons() -> void:
 	_add_test("pistons")
 
 
-## Up a long slope while big balls come rolling down at you.
-func _section_boulders() -> void:
-	var x_start := _x
-	_flat(rng.randf_range(200, 260))
-	var climb := rng.randf_range(150, 210)
-	_smooth(rng.randf_range(800, 950), -climb)
-	_flat(rng.randf_range(380, 440))
-	var dropper := BoulderDropper.new()
-	dropper.name = "BoulderDropper"
-	dropper.position = Vector2(_x - 60, _y)
-	dropper.interval = rng.randf_range(2.2, 2.8)
-	dropper.radius = rng.randf_range(36, 44)
-	dropper.phase = rng.randf()
-	dropper.despawn_x = x_start - 200.0
-	_obstacles.add_child(dropper)
-	_reserve(_x - 160, _x + 60)
-	_flat(rng.randf_range(260, 320))
-	_add_test("boulders")
-
-
-## A plank over a pit that tips under your weight.
+## A plank over a pit that tips under your weight: stand near an end too long
+## and it gets steep enough to slide you off into the pit.
 func _section_seesaw() -> void:
 	_flat(rng.randf_range(200, 260))
 	var x0 := _x
@@ -483,7 +463,7 @@ func _section_seesaw() -> void:
 	saw.name = "Seesaw"
 	saw.position = Vector2(x0 + w * 0.5, _y)
 	saw.length = w - 24.0
-	saw.max_angle_deg = rng.randf_range(14, 20)
+	saw.max_angle_deg = rng.randf_range(26, 32)
 	_obstacles.add_child(saw)
 	_flat(rng.randf_range(320, 400))
 	_add_test("seesaw")

@@ -8,7 +8,7 @@ enum Kind {
 	TREE, PINE, BUSH, ROCK, FLOWERS, START_ARCH,
 	CACTUS, PALM, DRY_BUSH, JUNGLE_TREE, FERN, PUMPKIN,
 	XMAS_TREE, SNOWMAN, CABIN, PRESENTS, CANDY_CANE,
-	STREET_LAMP, ROAD_SIGN, TRAFFIC_CONE,
+	STREET_LAMP, ROAD_SIGN, TRAFFIC_CONE, CAMEL_SIGN,
 }
 ## Kinds that move a little (swaying, twinkling, smoke) and need redrawing.
 const ANIMATED := [Kind.TREE, Kind.PINE, Kind.FLOWERS, Kind.PALM, Kind.FERN, Kind.XMAS_TREE, Kind.CABIN, Kind.JUNGLE_TREE]
@@ -111,6 +111,8 @@ func _draw() -> void:
 			_draw_street_lamp(s)
 		Kind.ROAD_SIGN:
 			_draw_road_sign(s)
+		Kind.CAMEL_SIGN:
+			_draw_camel_sign(s)
 		Kind.TRAFFIC_CONE:
 			_draw_cone(Vector2(-12 * s, 0), s)
 			_draw_cone(Vector2(16 * s, 0), s * 0.85)
@@ -156,6 +158,25 @@ func _draw_road_sign(s: float) -> void:
 	draw_rect(Rect2(-14 * s, -122 * s, 42 * s, 7 * s), white)
 	draw_rect(Rect2(-14 * s, -104 * s, 32 * s, 12 * s), Color("f2c230"))
 	draw_rect(Rect2(-11 * s, -101 * s, 26 * s, 6 * s), Color("1b1d22"))
+
+
+## A red-bordered warning triangle with a camel on it (camels crossing).
+func _draw_camel_sign(s: float) -> void:
+	draw_rect(Rect2(-3 * s, -78 * s, 6 * s, 78 * s), Color("9aa0ab"))
+	var c := Vector2(0, -112 * s)
+	var tri := PackedVector2Array([c + Vector2(0, -42) * s, c + Vector2(44, 34) * s, c + Vector2(-44, 34) * s])
+	var inner := PackedVector2Array([c + Vector2(0, -27) * s, c + Vector2(32, 26) * s, c + Vector2(-32, 26) * s])
+	draw_colored_polygon(tri, Color("d63b3b"))
+	draw_colored_polygon(inner, Color("ffffff"))
+	var k := Color("1b1d22")
+	var o := c + Vector2(-2, 14) * s
+	# body with a hump, neck, head and four thin legs
+	draw_circle(o + Vector2(0, -2) * s, 9 * s, k)
+	draw_circle(o + Vector2(-1, -9) * s, 6 * s, k)
+	draw_line(o + Vector2(7, -4) * s, o + Vector2(14, -14) * s, k, 4 * s)
+	draw_circle(o + Vector2(16, -15) * s, 3.5 * s, k)
+	for lx: float in [-7.0, -3.0, 4.0, 8.0]:
+		draw_line(o + Vector2(lx, 2) * s, o + Vector2(lx, 11) * s, k, 2 * s)
 
 
 func _draw_cone(base: Vector2, s: float) -> void:

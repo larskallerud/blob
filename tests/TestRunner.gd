@@ -56,7 +56,7 @@ func _ready() -> void:
 	check(layout != null and AudioServer.get_bus_name(1) == "SFX" and AudioServer.get_bus_name(2) == "Ambience", "sound buses come from the bus layout (adding buses at runtime silences the web version)")
 
 	print("[fall-guys obstacles]")
-	var wanted := {"conveyor": "Conveyor", "crumble": "CrumbleTile", "pistons": "Piston", "seesaw": "Seesaw", "boulders": "BoulderDropper"}
+	var wanted := {"conveyor": "Conveyor", "crumble": "CrumbleTile", "pistons": "Piston", "seesaw": "Seesaw"}
 	var seen := {}
 	var parts_ok := true
 	for i in 80:
@@ -81,6 +81,22 @@ func _ready() -> void:
 	await wait(0.5)
 	check(tile.state == CrumbleTile.State.IDLE, "a fallen tile comes back")
 	tile.queue_free()
+	var saw_seed := -1
+	for i in 200:
+		var probe := LevelGenerator.generate(61000 + i)
+		var saws := probe.find_children("*", "Seesaw", true, false)
+		if not saws.is_empty():
+			saw_seed = 61000 + i
+			check((saws[0] as Seesaw).max_angle_deg >= 26.0, "the seesaw tips steeply enough to slide off (%.0f°)" % (saws[0] as Seesaw).max_angle_deg)
+		probe.free()
+		if saw_seed > 0:
+			break
+	var no_barrels := true
+	for i in 60:
+		var probe := LevelGenerator.generate(62000 + i * 7)
+		no_barrels = no_barrels and not probe.section_order.has("boulders")
+		probe.free()
+	check(no_barrels, "no rolling barrels any more")
 	var belt := Conveyor.new()
 	check(belt.speed < 0.0, "conveyor belts push the blob backwards")
 	belt.free()
@@ -378,11 +394,27 @@ func _ready() -> void:
 	check(city_kinds.has(Decor.Kind.STREET_LAMP) or city_kinds.has(Decor.Kind.ROAD_SIGN), "Big city has street lamps or road signs")
 	var road := 0
 	var grass := 0
+	var ends := 0
+	var strata := 0
 	for tb: TerrainBlock in city.find_children("*", "TerrainBlock", true, false):
 		road += tb._road.size()
 		grass += tb._blades.size()
-	check(grass == 0, "no grass on city roads")
-	check(road > 10, "Big city ground has curb and lane markings (%d)" % road)
+		ends += tb._road_ends.size()
+		strata += tb._strata.size()
+	check(grass == 0 and strata == 0, "no grass or soil layers on city roads")
+	check(road > 10, "Big city ground has an edge line and lane markings (%d)" % road)
+	check(ends >= 2, "the road has a kerb down the side where it ends (%d)" % ends)
+	var dash_ok := true
+	for tb: TerrainBlock in city.find_children("*", "TerrainBlock", true, false):
+		for mark: Array in tb._road:
+			if (mark[2] as float) == 6.0:
+				var line: PackedVector2Array = mark[0]
+				var length := 0.0
+				for i in range(1, line.size()):
+					length += line[i].distance_to(line[i - 1])
+				dash_ok = dash_ok and absf(length - 44.0) < 1.5
+	check(dash_ok, "every lane dash is the same length, also on hills")
+	check(city_kinds.has(Decor.Kind.CAMEL_SIGN) or city_kinds.has(Decor.Kind.PALM), "Big city has palms or camel signs")
 	check(tr("Storby") != "" and Localization.LANGUAGES.size() == 17, "Big city is translated")
 	city.free()
 	print("[trails]")

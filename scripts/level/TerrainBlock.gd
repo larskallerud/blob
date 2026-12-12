@@ -44,6 +44,7 @@ var _stones: Array = []   # [center, radii, rotation, color]
 var _blades: Array = []   # [PackedVector2Array, color]
 var _cracks: Array[PackedVector2Array] = []
 var _snow: Array = []     # [center, radius] lumps of snow on the rim
+var _road_ends: Array[PackedVector2Array] = []  # kerb wrapping down the sides where a road stops
 var _road: Array = []     # [PackedVector2Array, color, width]: curb stripes and lane markings
 
 
@@ -132,7 +133,15 @@ func _draw() -> void:
 		_draw_ellipse(st[0], st[1], st[2], st[3])
 	for c in _cracks:
 		draw_polyline(c, Color(1, 1, 1, 0.6), 2.0, true)
+	var road: bool = surface != Surface.ICE and Biome.get_data(biome).get("road", false)
 	for run in _rim_runs:
+		if road:
+			# kerb: lines follow the slope (offset along the normal) so they keep their thickness
+			var smooth := _resample(run, 6.0)
+			draw_polyline(_normal_line(smooth, 10.0), pal["rim_dark"], 6.0, true)
+			draw_polyline(_normal_line(smooth, 4.0), pal["rim"], 9.0, true)
+			draw_polyline(_normal_line(smooth, 0.5), pal["rim_light"], 2.5, true)
+			continue
 		# grass/ice lip: a dark under-band, the main band and a light highlight
 		var below := _offset(run, 9.0)
 		draw_polyline(below, pal["rim_dark"], 10.0, true)
@@ -140,6 +149,10 @@ func _draw() -> void:
 		draw_polyline(_offset(run, -0.5), pal["rim_light"], 3.0, true)
 		if surface == Surface.ICE:
 			_draw_ice_glints(run)
+	for side in _road_ends:
+		# the road deck's edge: a concrete band down the cliff face with a dark outline
+		draw_polyline(side, pal["rim_dark"], 22.0, true)
+		draw_polyline(side, pal["rim"], 16.0, true)
 	for r in _road:
 		draw_polyline(r[0], r[1], r[2], true)
 	for b in _blades:
@@ -174,6 +187,7 @@ func _compute_details() -> void:
 	_cracks.clear()
 	_snow.clear()
 	_road.clear()
+	_road_ends.clear()
 	var pal: Dictionary = Biome.ground(biome, surface)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(points)
@@ -182,8 +196,9 @@ func _compute_details() -> void:
 		var samples := _resample(run, 6.0)
 		if samples.size() < 2:
 			continue
-		# Strata: wavy layers that follow the surface at a few depths.
-		for depth in [38.0, 92.0, 170.0]:
+		# Strata: wavy layers that follow the surface at a few depths (not under a road).
+		var is_road: bool = surface != Surface.ICE and Biome.get_data(biome).get("road", false)
+		for depth in ([] if is_road else [38.0, 92.0, 170.0]):
 			var line := PackedVector2Array()
 			var phase := rng.randf() * TAU
 			for i in samples.size():
@@ -228,12 +243,15 @@ func _compute_details() -> void:
 			continue
 
 		if Biome.get_data(biome).get("road", false):
-			# A road: black-and-white curb, a yellow edge line and white lane dashes.
-			_road.append_array(_dashes(samples, 4.0, 22.0, 22.0, pal["curb"], 12.0))
-			var edge := _along(samples, 20.0)
-			if edge.size() > 1:
-				_road.append([edge, pal["edge"], 4.0])
-			_road.append_array(_dashes(samples, 50.0, 40.0, 34.0, pal["lane"], 6.0))
+			# A road under a concrete kerb: a solid yellow edge line and evenly spaced
+			# white lane dashes, all following the slope.
+			_road_ends.append_array(_road_end_sides(run))
+			# lines stop a little before the end of the road instead of running into the edge
+			var trimmed := samples.slice(5, samples.size() - 5) if samples.size() > 12 else PackedVector2Array()
+			for piece in _inside_pieces(_normal_line(trimmed, 25.0)):
+				_road.append([piece, pal["edge"], 4.0])
+			for piece in _inside_pieces(_normal_line(trimmed, 62.0)):
+				_road.append_array(_dashes(piece, 44.0, 36.0, pal["lane"], 6.0))
 			continue
 
 		if Biome.get_data(biome)["snow"]:
@@ -275,35 +293,106 @@ func _compute_details() -> void:
 
 
 ## Points spaced evenly along a polyline.
-## The surface line moved `depth` px down (only the part inside the ground).
-func _along(samples: PackedVector2Array, depth: float) -> PackedVector2Array:
+## The surface line moved `depth` px into the ground, at right angles to the
+## slope, so a stripe keeps the same thickness on hills and flats.
+func _normal_line(samples: PackedVector2Array, depth: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for p in samples:
-		var q := p + Vector2(0, depth)
-		if depth < 10.0 or Geometry2D.is_point_in_polygon(q, points):
-			out.append(q)
+	var n := samples.size()
+	for i in n:
+		var a := samples[maxi(i - 2, 0)]
+		var b := samples[mini(i + 2, n - 1)]
+		var t := (b - a).normalized()
+		var nrm := Vector2(-t.y, t.x)
+		if nrm.y < 0.0:
+			nrm = -nrm
+		out.append(samples[i] + nrm * depth)
 	return out
 
 
-## Dashes `dash` px long with `gap` px between them, `depth` px below the surface.
-func _dashes(samples: PackedVector2Array, depth: float, dash: float, gap: float, color: Color, width: float) -> Array:
-	var out: Array = []
-	var dist := 0.0
+## Where a road stops (a cliff or a steep side), the kerb carries on down the
+## side for a short way, drawn just inside the ground.
+func _road_end_sides(run: PackedVector2Array) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	var n := points.size()
+	for end in 2:
+		var idx := points.find(run[0] if end == 0 else run[run.size() - 1])
+		if idx < 0:
+			continue
+		var step := -1 if end == 0 else 1  # walk away from the road along the outline
+		var path := PackedVector2Array([points[idx]])
+		var left := 90.0
+		var i := idx
+		for k in 6:
+			var j := posmod(i + step, n)
+			var seg := points[j] - points[i]
+			var l := seg.length()
+			if l < 0.01:
+				i = j
+				continue
+			if l >= left:
+				path.append(points[i] + seg / l * left)
+				break
+			path.append(points[j])
+			left -= l
+			i = j
+		if path.size() < 2:
+			continue
+		# shift the band 8 px into the ground
+		var inner := PackedVector2Array()
+		for p_i in path.size():
+			var a := path[maxi(p_i - 1, 0)]
+			var b := path[mini(p_i + 1, path.size() - 1)]
+			var t := (b - a).normalized()
+			var nrm := Vector2(-t.y, t.x)
+			if not Geometry2D.is_point_in_polygon(path[p_i] + nrm * 8.0, points):
+				nrm = -nrm
+			inner.append(path[p_i] + nrm * 8.0)
+		out.append(inner)
+	return out
+
+
+## Splits a line into the stretches that lie inside the ground.
+func _inside_pieces(line: PackedVector2Array) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
 	var cur := PackedVector2Array()
-	for i in samples.size():
-		if i > 0:
-			dist += samples[i].distance_to(samples[i - 1])
-		var q := samples[i] + Vector2(0, depth)
-		var on := fmod(dist, dash + gap) < dash
-		if on and (depth < 10.0 or Geometry2D.is_point_in_polygon(q, points)):
+	for q in line:
+		if Geometry2D.is_point_in_polygon(q, points):
 			cur.append(q)
-		elif cur.size() > 0:
+		else:
 			if cur.size() > 1:
-				out.append([cur, color, width])
+				out.append(cur)
 			cur = PackedVector2Array()
 	if cur.size() > 1:
-		out.append([cur, color, width])
+		out.append(cur)
 	return out
+
+
+## Dashes exactly `dash` px long with `gap` px between them along a line. Only
+## whole dashes are kept, so none is cut short at the end of a stretch.
+func _dashes(line: PackedVector2Array, dash: float, gap: float, color: Color, width: float) -> Array:
+	var out: Array = []
+	var dists := PackedFloat32Array([0.0])
+	for i in range(1, line.size()):
+		dists.append(dists[i - 1] + line[i].distance_to(line[i - 1]))
+	var total := dists[dists.size() - 1]
+	var start := gap * 0.5
+	while start + dash <= total:
+		var pts := PackedVector2Array([_point_at(line, dists, start)])
+		for i in line.size():
+			if dists[i] > start and dists[i] < start + dash:
+				pts.append(line[i])
+		pts.append(_point_at(line, dists, start + dash))
+		out.append([pts, color, width])
+		start += dash + gap
+	return out
+
+
+func _point_at(line: PackedVector2Array, dists: PackedFloat32Array, d: float) -> Vector2:
+	for i in range(1, line.size()):
+		if dists[i] >= d:
+			var seg := dists[i] - dists[i - 1]
+			return line[i - 1].lerp(line[i], (d - dists[i - 1]) / seg if seg > 0.0 else 0.0)
+	return line[line.size() - 1]
 
 
 func _resample(run: PackedVector2Array, spacing: float) -> PackedVector2Array:

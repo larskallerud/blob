@@ -5,9 +5,9 @@ extends AnimatableBody2D
 
 @export var length := 420.0
 @export var thickness := 26.0
-@export var max_angle_deg := 18.0
-@export var tip_strength := 0.06
-@export var spring := 3.0
+@export var max_angle_deg := 30.0
+@export var tip_strength := 0.14
+@export var spring := 2.2
 @export var damping := 2.6
 
 const TOP := Color("9be65f")
@@ -30,7 +30,7 @@ func _ready() -> void:
 	cs.position = Vector2(0, thickness * 0.5)
 	add_child(cs, false, Node.INTERNAL_MODE_FRONT)
 	var mat := PhysicsMaterial.new()
-	mat.friction = 1.0
+	mat.friction = 0.35
 	physics_material_override = mat
 	set_meta("surface", 0)
 	collision_layer = 1

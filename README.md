@@ -76,11 +76,10 @@ The sections are:
 | conveyor | a conveyor-belt bridge over a pit that pushes you backwards |
 | crumble | a bridge of pink tiles that shake and fall when you land on them (they come back) |
 | pistons | blocks that shoot up out of a pit, hold and sink again |
-| boulders | a climb with big balls rolling down towards you |
-| seesaw | a plank over a pit that tips towards the side you're on |
+| seesaw | a plank over a pit that tips towards the side you're on; stay at one end and you slide off |
 
-The last five are inspired by party-game obstacle courses (conveyors, falling tiles,
-punching floors, rolling boulders, tipping platforms).
+The last four are inspired by party-game obstacle courses (conveyors, falling tiles,
+punching floors, tipping platforms).
 
 Order, lengths, slopes, gap widths, obstacle speeds/timing and decorations are random within
 ranges the CourseBot has checked are beatable. The generator keeps the course from drifting too
@@ -107,9 +106,11 @@ There are no checkpoints: if you fall, you start over.
   * **Worlds:** meadow (free), autumn 250, desert 300 (cactuses, dunes), jungle 400 (palms,
     big trees, ferns) and **Christmas** 500 (snow, ice, snowmen, Christmas trees with lights,
     presents, candy canes and log cabins with smoke from the chimney) and **Storby** / Big city
-    1000 (a Dubai-style city: skyline with a needle tower and a sail-shaped hotel, asphalt roads
-    with black-and-white curbs, yellow edge lines and lane dashes, green motorway signs, double
-    street lamps, palms and traffic cones).
+    1000 (Dubai: a skyline with Burj Khalifa, Imperial Avenue, Burj Al Arab, the Dubai Frame,
+    the Museum of the Future, the Emirates Towers, the twisting Cayan Tower and a mosque, desert
+    dunes in the gaps; asphalt roads under a concrete kerb that wraps down where the road ends,
+    with a yellow edge line and even lane dashes that follow the slopes; green motorway signs,
+    camel warning signs, double street lamps, palms and traffic cones).
   * **Trails** (Spor) – the particles behind the ball when it goes fast: **Klassisk** (free,
     in the ball's own colour), **Stjernestøv** / Stardust 300 (twinkling gold sparkles) and
     **Regnbuespor** / Rainbow trail 600. See `scripts/TrailStyle.gd`.
